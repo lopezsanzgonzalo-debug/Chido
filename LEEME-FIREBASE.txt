@@ -1,0 +1,82 @@
+CHIDO con Firebase (base de datos) y GitHub Pages (alojamiento)
+================================================================
+
+Qué vas a conseguir
+- Un enlace propio (https://TU-USUARIO.github.io/chido/) y un icono de Chido
+  en la pantalla de inicio.
+- Calendario compartido entre dos personas, en directo.
+- Solo entran los correos que tú autorices.
+- Coste: gratis (planes gratuitos de Firebase y GitHub).
+
+Tiempo estimado: 40 minutos. Necesitas un ordenador y una cuenta de Google.
+
+Archivos de esta carpeta (solo tocarás config.js):
+  index.html, sw.js, manifest.webmanifest, iconos .png   la app
+  config.js        aquí pegarás los datos de Firebase (paso 8)
+  firestore.rules  reglas de seguridad que pegarás en Firebase (paso 6)
+
+PARTE 1. Firebase (base de datos y acceso)
+------------------------------------------
+1. Entra en https://console.firebase.google.com con tu cuenta de Google.
+2. "Crear un proyecto" (o "Add project"). Nombre: Chido. Puedes desactivar
+   Google Analytics. Espera a que se cree.
+3. Menú izquierdo: "Compilación" > "Authentication" > "Comenzar". En
+   "Método de acceso" activa "Correo electrónico/contraseña" (la primera
+   opción, NO la de enlace). Guarda.
+4. En Authentication > "Usuarios" > "Agregar usuario": crea tu cuenta (tu
+   correo y una contraseña de 8 caracteres o más). Si quieres, crea también
+   la de la otra persona; si no, hazlo más adelante.
+5. "Compilación" > "Firestore Database" > "Crear base de datos". Elige una
+   ubicación de Europa (por ejemplo europe-west o Madrid) y el modo
+   PRODUCCIÓN (no el modo de prueba).
+6. En Firestore, pestaña "Reglas": borra lo que haya, pega TODO el contenido
+   de firestore.rules y pulsa "Publicar".
+7. En Firestore, pestaña "Datos": "Iniciar colección". ID de la colección:
+   members. ID del documento: tu correo en minúsculas
+   (lopezsanzgonzalo@gmail.com). Añade un campo cualquiera (por ejemplo
+   ok = true) y guarda. Para dar acceso a otra persona, repites este paso con
+   su correo y le creas su usuario (paso 4).
+8. Rueda de ajustes (arriba a la izquierda) > "Configuración del proyecto" >
+   pestaña "General" > "Tus apps" > icono web "</>". Ponle de nombre Chido.
+   NO marques "Firebase Hosting". Al registrarla te muestra un bloque
+   "firebaseConfig". Copia sus valores (apiKey, authDomain, projectId, etc.)
+   entre las comillas de config.js y guarda el archivo.
+9. Authentication > "Configuración" > "Dominios autorizados": añade
+   TU-USUARIO.github.io. Si ves la opción "Habilitar creación (registro)" de
+   cuentas, desactívala una vez creados los usuarios, para que nadie más
+   pueda crearse una cuenta. (Los menús pueden variar un poco.)
+
+PARTE 2. GitHub Pages (alojamiento)
+-----------------------------------
+10. Entra en https://github.com y crea una cuenta gratuita.
+11. "New repository". Nombre: chido. Márcalo como PUBLIC (GitHub Pages es
+    gratis solo con repositorios públicos). Pulsa "Create repository".
+12. En el repositorio nuevo: "uploading an existing file" (o Add file >
+    Upload files). Arrastra los ARCHIVOS de la carpeta (no la carpeta
+    entera) y pulsa "Commit changes".
+13. "Settings" > "Pages". En "Build and deployment": Source = "Deploy from a
+    branch"; Branch = main y carpeta "/ (root)". Pulsa Save.
+14. Espera uno o dos minutos y recarga. Arriba aparece la dirección:
+    https://TU-USUARIO.github.io/chido/
+
+PARTE 3. En el móvil
+--------------------
+15. Abre esa dirección en Safari, entra con tu correo y contraseña (la primera
+    vez te pedirá tu nombre) y pulsa Compartir > "Añadir a pantalla de
+    inicio". El icono es el logo de Chido.
+16. La otra persona hace lo mismo con su correo y contraseña.
+17. Para traer tus eventos de la versión de Claude: allí "Exportar copia"; aquí
+    "Importar copia".
+
+Privacidad: léelo
+-----------------
+- Tus eventos son privados: las reglas del paso 6 solo dejan leer y escribir
+  a los correos de "members" con sesión iniciada.
+- El repositorio es público y la dirección web también: cualquiera podría ver
+  el código de la app y la pantalla de entrada, pero no tus eventos. No guardes
+  contraseñas ni claves privadas en el repositorio. Los valores de config.js
+  no son secretos: identifican tu proyecto y están pensados para ir en la web.
+- Si el modo de prueba de Firestore te lo ofrece, NO lo elijas: dejaría la base
+  de datos abierta.
+- Si Firebase te pide activar facturación (plan Blaze) para algo, no lo hagas
+  sin comprobar antes qué incluye.

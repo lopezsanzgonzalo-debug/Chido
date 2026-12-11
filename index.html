@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Chido</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FBF3E0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chido">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF3E0; --surface:#FFFBF2; --surface2:#F6ECD3; --ink:#1F3A2B; --muted:#6A6753;
+  --line:#E8DAB8; --focus:#15803D; --dangertxt:#B42318;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#13201A; --surface:#1B2B22; --surface2:#233628; --ink:#F3EBD6; --muted:#A9B3A0;
+    --line:#2F4538; --focus:#6EE7A0; --dangertxt:#FF9A94; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#13201A; --surface:#1B2B22; --surface2:#233628; --ink:#F3EBD6; --muted:#A9B3A0;
+  --line:#2F4538; --focus:#6EE7A0; --dangertxt:#FF9A94; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ic{display:block;flex:none}
+
+.app{max-width:1180px;margin:0 auto;padding:16px 16px 96px}
+@media(min-width:700px){.app{padding:28px 24px 40px}}
+
+/* Cabecera */
+.top{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;justify-content:space-between;margin:0 0 16px}
+.month{font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-weight:700;font-size:clamp(2.2rem,7.5vw,3.8rem);line-height:.95;letter-spacing:-.03em;margin:0}
+.month .mn{text-transform:capitalize}
+.month .yr{font-weight:400;color:var(--muted);margin-left:.28em}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:7px 14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.nav{display:inline-flex;gap:4px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600;min-height:40px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.danger{background:#C92A2A;border-color:#C92A2A;color:#fff}
+.btn.sm{min-height:34px;padding:5px 11px;font-size:.9rem}
+.ibtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.ibtn.bare{border-color:transparent;background:transparent;color:var(--muted)}
+.ibtn.bare:hover{background:var(--surface2);color:var(--ink)}
+.addbtn{display:none}
+@media(min-width:700px){.addbtn{display:inline-flex}}
+
+/* Filtros */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:thin}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px 5px 5px;font-weight:600;font-size:.92rem}
+.chip.all{padding-left:13px}
+.chip[aria-pressed="true"]{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:#fff}
+.chip.all[aria-pressed="true"]{color:var(--bg)}
+.chip[aria-pressed="true"] .bd{background:rgba(255,255,255,.28)}
+.bd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;flex:none}
+.bd.lg{width:26px;height:26px}
+.bd.done{opacity:.45}
+
+/* Avisos */
+.note{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--focus) 10%,var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:.92rem}
+.note.warn{background:color-mix(in srgb,#C92A2A 12%,var(--surface))}
+
+/* Layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:960px){
+  .main{grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+  .panel{position:sticky;top:16px}
+}
+.main.agendaview{grid-template-columns:minmax(0,760px)}
+
+/* Calendario */
+.calwrap{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wd span{padding:11px 0;text-align:center;font-weight:600;color:var(--muted);font-size:.85rem}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.cell{background:var(--surface);border:0;border-radius:0;padding:6px;min-height:68px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;position:relative;min-width:0}
+.cell:hover{background:var(--surface2)}
+.cell.out{background:var(--surface2);color:var(--muted)}
+.cell.out .bd,.cell.out .pill{opacity:.55}
+.num{font-weight:600;font-size:.95rem;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.cell.today .num{background:var(--ink);color:var(--bg)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--focus);z-index:1}
+.dots{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.more{font-size:.72rem;color:var(--muted);font-weight:700}
+.pills{display:none;flex-direction:column;gap:3px;width:100%;min-width:0}
+.pill{display:flex;align-items:center;gap:5px;min-width:0;background:color-mix(in srgb,var(--c) 15%,var(--surface));border-radius:8px;padding:2px 6px 2px 2px;font-size:.78rem;font-weight:600;color:var(--ink)}
+.pill .bd{width:17px;height:17px}
+.pill.done .pt{text-decoration:line-through;opacity:.65}
+.pt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.morep{font-size:.75rem;color:var(--muted);font-weight:600;padding-left:3px}
+@media(min-width:700px){
+  .cell{min-height:108px;padding:8px}
+  .dots{display:none}
+  .pills{display:flex}
+}
+
+/* Panel del día */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.ph h2{font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-size:1.4rem;margin:0;font-weight:650;letter-spacing:-.01em}
+.tag{background:var(--ink);color:var(--bg);border-radius:999px;font-size:.78rem;font-weight:600;padding:2px 10px}
+.evs{display:flex;flex-direction:column;gap:10px}
+.addday{margin-top:12px;width:100%}
+
+/* Tarjeta de evento */
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 8px 12px 12px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;background:var(--surface2)}
+.agenda .ev{background:var(--surface)}
+.tile{width:46px;height:46px;border-radius:13px;background:var(--c);color:#fff;display:grid;place-items:center;border:2px solid var(--c);flex:none;padding:0}
+button.tick:not(.is-done){background:transparent;color:var(--c)}
+.evt{font-weight:650;font-size:1.02rem;overflow-wrap:anywhere}
+.ev.done .evt{text-decoration:line-through;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:3px 12px;color:var(--muted);font-size:.88rem;margin-top:3px}
+.meta span{display:inline-flex;align-items:center;gap:4px}
+.route{display:flex;align-items:center;gap:8px;margin:2px 0 2px;font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-weight:700;font-size:1.3rem;letter-spacing:.01em}
+.route .ln{flex:1;min-width:14px;border-top:2px dashed color-mix(in srgb,var(--c) 55%,transparent)}
+.route .vh{color:var(--c)}
+.notes{margin-top:6px;font-size:.88rem;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;color:var(--muted)}
+.empty p{margin:0 0 12px}
+
+/* Próximos */
+.agenda{display:flex;flex-direction:column;gap:24px}
+.grp h3{font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-size:1.15rem;margin:0 0 10px;font-weight:650}
+.grp.late h3{color:var(--dangertxt)}
+
+/* Botón flotante */
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:18px;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:20}
+@media(min-width:700px){.fab{display:none}}
+
+/* Formulario */
+.scrim{position:fixed;inset:0;background:rgba(10,16,30,.58);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:700px){.scrim{align-items:center;padding:20px}.sheet{border-radius:20px}}
+.sh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh-head h2{font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-size:1.5rem;margin:0;font-weight:700;letter-spacing:-.01em}
+fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
+legend{font-weight:600;margin-bottom:8px;padding:0}
+.pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;opacity:0;pointer-events:none;inset:0}
+.obox{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 8px;border:1.5px solid var(--line);border-radius:14px;font-size:.72rem;font-weight:600;text-align:center;color:var(--muted);cursor:pointer;height:100%}
+.obox svg{color:var(--c)}
+.opt input:checked + .obox{background:var(--c);border-color:var(--c);color:#fff}
+.opt input:checked + .obox svg{color:#fff}
+.opt input:focus-visible + .obox{outline:3px solid var(--focus);outline-offset:2px}
+.f{margin-bottom:12px;min-width:0}
+.f label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+.f input,.f textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit;min-height:44px}
+.f textarea{min-height:78px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--dangertxt);font-weight:600;min-height:1.3em;margin:2px 0 10px;font-size:.92rem}
+.foot{display:flex;gap:10px;justify-content:flex-end}
+
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;font-weight:600}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media(min-width:700px){.toast{bottom:28px}}
+
+.brandbox{display:flex;flex-direction:column;gap:8px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px;flex:none}
+
+/* Sincronización */
+.sync{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.sst{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.sdot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.sst.ok .sdot{background:#16A34A}
+.sst.warn .sdot{background:#D97706}
+.sst.wait .sdot{background:#2563EB}
+.sbtns,.nbtns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.by{display:inline-flex;align-items:center;gap:5px}
+.by img{border-radius:50%;display:block}
+.btn.buy,.dc-acts a.btn.buy{background:#15803D;border-color:#15803D;color:#fff}
+.notes a{color:var(--focus);font-weight:700}
+/* Descubrir */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.main.discoverview{grid-template-columns:minmax(0,1fr)}
+.disc{display:flex;flex-direction:column;gap:6px}
+.cities{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.cityform{display:inline-flex;gap:6px;margin-left:auto}
+.cityform input{border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);padding:6px 14px;font:inherit;min-height:34px;width:170px}
+.dnote{color:var(--muted);font-size:.92rem;margin:4px 0 16px;max-width:72ch}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:820px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dc{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:16px;padding:14px}
+.dc-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.dd{margin:0;font-size:.95rem}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tg{font-size:.76rem;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.stt{font-size:.78rem;font-weight:700;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,var(--surface));color:var(--ink)}
+.price{font-weight:700;color:var(--ink)}
+.dc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.dc-acts a.btn{text-decoration:none;color:var(--ink)}
+.ai{margin-top:26px;border:1.5px dashed var(--line);border-radius:18px;padding:16px;background:var(--surface)}
+.ai-h{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+.ai-h h3{font-family:'Bricolage Grotesque','Figtree',system-ui,sans-serif;font-size:1.15rem;margin:0 0 2px;font-weight:650}
+.ai-h p{margin:0;color:var(--muted);font-size:.9rem;max-width:60ch}
+.ai .dgrid{margin-top:12px}
+.aitag{display:inline-flex;gap:6px;align-items:center;font-size:.78rem;font-weight:700;color:var(--muted)}
+
+/* Acceso */
+.authwrap{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.authcard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.authcard .brand{font-size:1.7rem}
+.authcard .brand svg{width:46px;height:46px}
+.authcard p{margin:0;color:var(--muted)}
+.authcard .f{margin-bottom:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brandbox"><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="15" fill="#FBF0D6" stroke="#EBD9AB" stroke-width="2"/><rect x="-4.5" y="-27" width="9" height="30" rx="4.5" fill="#22C55E" transform="translate(26.5 40) rotate(-15)"/><rect x="-4.5" y="-27" width="9" height="30" rx="4.5" fill="#22C55E" transform="translate(37.5 40) rotate(15)"/><rect x="18" y="35" width="28" height="23" rx="10" fill="#16A34A"/><path d="M29 45h13M30 51h10" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round" fill="none"/><rect x="-4.2" y="-9" width="8.4" height="18" rx="4.2" fill="#16A34A" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.6" transform="translate(23 48) rotate(-62)"/></svg>Chido</div><h1 class="month" id="title"></h1></div>
+    <div class="ctrls">
+      <div class="seg" role="group" aria-label="Vista">
+        <button type="button" data-act="view" data-v="mes" aria-pressed="true">Mes</button>
+        <button type="button" data-act="view" data-v="agenda" aria-pressed="false">Próximos</button>
+        <button type="button" data-act="view" data-v="descubrir" aria-pressed="false">Descubrir</button>
+      </div>
+      <div class="nav" id="nav">
+        <button type="button" class="ibtn" data-act="prev" aria-label="Mes anterior" id="bPrev"></button>
+        <button type="button" class="btn" data-act="today">Hoy</button>
+        <button type="button" class="ibtn" data-act="next" aria-label="Mes siguiente" id="bNext"></button>
+      </div>
+      <button type="button" class="btn primary addbtn" data-act="new" id="bNew"></button>
+    </div>
+  </header>
+
+  <div class="chips" id="chips" role="group" aria-label="Filtrar por tipo de actividad"></div>
+  <div id="notes"></div>
+
+  <main class="main" id="main">
+    <section class="calwrap" id="calWrap" aria-label="Calendario mensual">
+      <div class="wd" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div class="grid7" id="grid"></div>
+    </section>
+    <aside class="panel" id="dayPanel" aria-live="polite"></aside>
+    <section class="agenda" id="agenda" hidden aria-label="Próximos planes"></section>
+    <section class="disc" id="discover" hidden aria-label="Descubrir planes"></section>
+  </main>
+  <footer class="sync" id="sync"></footer>
+</div>
+
+<button type="button" class="fab" data-act="new" aria-label="Nuevo evento" id="fab"></button>
+<div id="auth" class="authwrap" hidden></div>
+<div id="modal"></div>
+<input type="file" id="impFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Iconos (SVG propios, 24×24) ---------- */
+var ICONS = {
+  vuelo:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
+  tren:'<rect x="5" y="3" width="14" height="14" rx="3.5"/><path d="M5 11h14M8.5 21l2-4M15.5 21l-2-4"/><circle cx="9" cy="14" r=".7"/><circle cx="15" cy="14" r=".7"/>',
+  concierto:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  viaje:'<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3 13h18M10 13v2h4v-2"/>',
+  hotel:'<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.8"/>',
+  cena:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3 4-3 7 0 1.7 1 3 3 3"/>',
+  medico:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  cumple:'<path d="M4 20h16M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M5 16c2 1.4 3 1.4 5 0s3-1.4 5 0 3 1.4 4 .4M12 12V9M12 3c1 1 1.5 2 0 3-1.5-1-1-2 0-3z"/>',
+  reunion:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 4.5"/>',
+  tarea:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.5 3 3 5-6"/>',
+  box:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>',
+  edit:'<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3zM14 7l3 3"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  prev:'<path d="m15 6-6 6 6 6"/>',
+  next:'<path d="m9 6 6 6-6 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  pin:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  plan:'<path d="m12 3 2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z"/>',
+  teatro:'<path d="M3.5 5.5c0-.6.4-1 1-1h7c.6 0 1 .4 1 1v5.5a4.5 4.5 0 0 1-9 0V5.5z"/><path d="M6 8v.01M10 8v.01M6.2 11.6c1 .9 2.6.9 3.6 0"/><path d="M12.5 8.5h6c.6 0 1 .4 1 1V15a4.5 4.5 0 0 1-8 2.8"/><path d="M14.5 12.2v.01M17.5 12.2v.01M14.4 16c1-.8 2.6-.8 3.6 0"/>',
+  sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.4 2.4M15.3 15.3l2.4 2.4M17.7 6.3l-2.4 2.4M8.7 15.3l-2.4 2.4"/>',
+  link:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  all:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'
+};
+function svg(k,s,style){
+  s = s || 20;
+  return '<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(style?' style="'+style+'"':'')+'>'+ICONS[k]+'</svg>';
+}
+
+/* ---------- Tipos de actividad ---------- */
+var CATS = [
+  {id:'vuelo',    name:'Vuelo',      color:'#2563EB', kind:'route', ph:'Ej. Vuelo a Lisboa', refLabel:'Nº de vuelo', refPh:'IB 3112'},
+  {id:'tren',     name:'Tren',       color:'#0D9488', kind:'route', ph:'Ej. AVE a Barcelona', refLabel:'Nº de tren', refPh:'AVE 3071'},
+  {id:'concierto',name:'Concierto',  color:'#DB2777', kind:'place', ph:'Ej. Concierto de indie rock'},
+  {id:'viaje',    name:'Viaje',      color:'#D97706', kind:'place', ph:'Ej. Escapada a Lisboa'},
+  {id:'hotel',    name:'Hotel',      color:'#7C3AED', kind:'place', ph:'Ej. Hotel Alfama'},
+  {id:'cena',     name:'Cena',       color:'#DC2626', kind:'place', ph:'Ej. Cena con Marta'},
+  {id:'medico',   name:'Médico',     color:'#0891B2', kind:'place', ph:'Ej. Revisión dental'},
+  {id:'cumple',   name:'Cumpleaños', color:'#C2410C', kind:'place', ph:'Ej. Cumpleaños de Lucía'},
+  {id:'reunion',  name:'Reunión',    color:'#64748B', kind:'place', ph:'Ej. Reunión de equipo'},
+  {id:'teatro',   name:'Teatro',     color:'#A21CAF', kind:'place', ph:'Ej. Monólogo en el teatro'},
+  {id:'plan',     name:'Plan',       color:'#4D7C0F', kind:'place', ph:'Ej. Paseo por las luces de Navidad'},
+  {id:'tarea',    name:'Tarea',      color:'#16A34A', kind:'task',  ph:'Ej. Renovar el pasaporte'}
+];
+var CAT = {}; CATS.forEach(function(c){CAT[c.id]=c;});
+
+/* ---------- Utilidades de fecha ---------- */
+function pad(n){return String(n).padStart(2,'0');}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parse(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d);}
+function today(){return ymd(new Date());}
+function fmt(s,o){return parse(s).toLocaleDateString('es-ES',o);}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function $(id){return document.getElementById(id);}
+
+/* ---------- Datos y almacenamiento ---------- */
+var KEY='mis-planes:v1';
+var store={events:[],seeded:false,cities:[]};
+var canSave=true;
+var local=null;
+
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){var p=JSON.parse(raw); if(p&&Array.isArray(p.events)){store=p;}}
+    if(!Array.isArray(store.cities)){store.cities=[];}
+  }catch(e){}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(local||store));canSave=true;}
+  catch(e){canSave=false;}
+}
+function seed(){
+  var t=today();
+  function d(n){return addDays(t,n);}
+  function mk(o){
+    var base={id:uid(),demo:true,end:'',time:'',place:'',from:'',to:'',ref:'',notes:'',done:false};
+    for(var k in o){base[k]=o[k];}
+    return base;
+  }
+  store.events=[
+    mk({cat:'tarea',title:'Renovar el pasaporte',start:d(1),notes:'Pedir cita previa por internet.'}),
+    mk({cat:'cena',title:'Cena con Marta',start:d(2),time:'21:00',place:'Restaurante en La Latina'}),
+    mk({cat:'reunion',title:'Reunión de equipo',start:d(3),time:'11:00',place:'Oficina'}),
+    mk({cat:'viaje',title:'Escapada a Lisboa',start:d(4),end:d(8)}),
+    mk({cat:'vuelo',title:'MAD → LIS',start:d(4),time:'07:45',from:'MAD',to:'LIS',ref:'IB 3112'}),
+    mk({cat:'hotel',title:'Hotel Alfama',start:d(4),end:d(8),place:'Lisboa'}),
+    mk({cat:'cumple',title:'Cumpleaños de Lucía',start:d(6)}),
+    mk({cat:'vuelo',title:'LIS → MAD',start:d(8),time:'21:10',from:'LIS',to:'MAD',ref:'IB 3115'}),
+    mk({cat:'concierto',title:'Concierto de indie rock',start:d(11),time:'20:30',place:'Auditorio de la ciudad'}),
+    mk({cat:'medico',title:'Revisión dental',start:d(13),time:'10:15',place:'Clínica Sol'}),
+    mk({cat:'tren',title:'Madrid → Barcelona',start:d(16),time:'08:30',from:'Madrid',to:'Barcelona',ref:'AVE 3071'})
+  ];
+  store.seeded=true;
+  save();
+}
+
+/* ---------- Estado ---------- */
+var now=new Date();
+var st={y:now.getFullYear(),m:now.getMonth(),sel:today(),filter:'all',view:'mes',confirm:null,city:'Madrid',tag:'all',ideas:{},loading:false,ideaErr:'',conn:'local',host:false,me:null,ro:false,people:{},syncNote:'',migrate:0,imp:null,busy:''};
+var lastFocus=null, toastTimer=null;
+
+function vis(e){return st.filter==='all'||e.cat===st.filter;}
+function byTime(a,b){
+  var ta=a.time||'', tb=b.time||'';
+  if(ta!==tb) return ta<tb?-1:1;
+  return (a.title||'').localeCompare(b.title||'','es');
+}
+function evOn(day){
+  return store.events.filter(function(e){return vis(e)&&e.start<=day&&(e.end||e.start)>=day;}).sort(byTime);
+}
+
+/* ---------- Render ---------- */
+function badge(e,size){
+  var c=CAT[e.cat]||CAT.reunion;
+  return '<span class="bd'+(size?' '+size:'')+(e.done?' done':'')+'" style="--c:'+c.color+'">'+svg(e.cat,size?16:12)+'</span>';
+}
+
+function linkify(h){return h.replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">Abrir enlace</a>');}
+function rangeText(e){
+  if(!e.end||e.end===e.start) return '';
+  var o={day:'numeric',month:'short'};
+  return fmt(e.start,o)+' – '+fmt(e.end,o);
+}
+
+function card(e){
+  var c=CAT[e.cat]||CAT.reunion;
+  var task=e.cat==='tarea';
+  var tile = task
+    ? '<button type="button" class="tile tick'+(e.done?' is-done':'')+'" data-act="toggle" data-id="'+e.id+'"'+(st.ro?' disabled':'')+' aria-pressed="'+(!!e.done)+'" aria-label="'+(e.done?'Marcar como pendiente':'Marcar como hecha')+'">'+svg(e.done?'check':'box',22)+'</button>'
+    : '<div class="tile" aria-hidden="true">'+svg(e.cat,24)+'</div>';
+
+  var route='';
+  if(c.kind==='route' && (e.from||e.to)){
+    route='<div class="route"><span>'+esc(e.from||'—')+'</span><span class="ln"></span><span class="vh">'+svg(e.cat,18,e.cat==='vuelo'?'transform:rotate(90deg)':'')+'</span><span class="ln"></span><span>'+esc(e.to||'—')+'</span></div>';
+  }
+  var showTitle = !(route && e.title===((e.from||'')+' → '+(e.to||'')));
+
+  var meta=[];
+  var rt=rangeText(e);
+  if(rt) meta.push('<span>'+svg('cal',14)+esc(rt)+'</span>');
+  if(e.time) meta.push('<span>'+svg('clock',14)+esc(e.time)+'</span>');
+  if(e.place) meta.push('<span>'+svg('pin',14)+esc(e.place)+'</span>');
+  if(e.ref) meta.push('<span>'+esc(e.ref)+'</span>');
+  if(st.conn==='shared'&&e.by&&st.people[e.by]){
+    var pp=st.people[e.by];
+    meta.push('<span class="by">'+(okImg(pp.avatarUrl)?'<img src="'+esc(pp.avatarUrl)+'" alt="" width="16" height="16">':'')+esc(pp.isMe?'Tú':(pp.name||'Alguien'))+'</span>');
+  }
+
+  var acts;
+  if(st.ro){acts='';}
+  else if(st.confirm===e.id){
+    acts='<button type="button" class="btn danger sm" data-act="del-yes" data-id="'+e.id+'">Eliminar</button><button type="button" class="btn sm" data-act="del-no">Cancelar</button>';
+  }else{
+    acts='<button type="button" class="ibtn bare" data-act="edit" data-id="'+e.id+'" aria-label="Editar '+esc(e.title)+'">'+svg('edit',18)+'</button><button type="button" class="ibtn bare" data-act="del" data-id="'+e.id+'" aria-label="Eliminar '+esc(e.title)+'">'+svg('trash',18)+'</button>';
+  }
+
+  return '<article class="ev'+(e.done?' done':'')+'" style="--c:'+c.color+'">'+tile+
+    '<div>'+(showTitle?'<div class="evt">'+esc(e.title)+'</div>':'')+route+
+    (meta.length?'<div class="meta">'+meta.join('')+'</div>':'')+
+    (e.notes?'<div class="notes">'+linkify(esc(e.notes))+'</div>':'')+'</div>'+
+    '<div class="acts">'+acts+'</div></article>';
+}
+
+function renderChips(){
+  var h='<button type="button" class="chip all" data-act="filter" data-f="all" aria-pressed="'+(st.filter==='all')+'">'+svg('all',16)+'Todo</button>';
+  CATS.forEach(function(c){
+    h+='<button type="button" class="chip" style="--c:'+c.color+'" data-act="filter" data-f="'+c.id+'" aria-pressed="'+(st.filter===c.id)+'"><span class="bd lg">'+svg(c.id,16)+'</span>'+c.name+'</button>';
+  });
+  $('chips').innerHTML=h;
+}
+
+function renderNotes(){
+  var h='';
+  if(st.conn==='local'&&!canSave){
+    h+='<div class="note warn" role="alert"><span>Este navegador no permite guardar datos. Tus eventos se perderán al cerrar la página.</span></div>';
+  }
+  if(st.conn==='connecting'){
+    h+='<div class="note" role="status"><span>Conectando con el calendario compartido…</span></div>';
+  }
+  if(st.syncNote){
+    h+='<div class="note warn" role="alert"><span>'+esc(st.syncNote)+'</span></div>';
+  }
+  if(st.ro&&st.conn==='shared'){
+    h+='<div class="note"><span>Puedes ver este calendario, pero no editarlo. Pide a quien te invitó que te dé permiso de edición.</span></div>';
+  }
+  if(st.migrate>0){
+    h+='<div class="note"><span>Tienes '+st.migrate+(st.migrate===1?' evento guardado':' eventos guardados')+' solo en este dispositivo. ¿Los subes al calendario compartido?</span><span class="nbtns"><button type="button" class="btn primary sm" data-act="migrate">Subirlos</button><button type="button" class="btn sm" data-act="migrate-no">Ahora no</button></span></div>';
+  }
+  if(st.imp){
+    h+='<div class="note"><span>Vas a importar '+st.imp.length+(st.imp.length===1?' evento':' eventos')+' de la copia. Si ya existen, se actualizarán.</span><span class="nbtns"><button type="button" class="btn primary sm" data-act="imp-yes">Importar</button><button type="button" class="btn sm" data-act="imp-no">Cancelar</button></span></div>';
+  }
+  if(st.busy){
+    h+='<div class="note" role="status"><span>'+esc(st.busy)+'</span></div>';
+  }
+  if(st.conn==='local'&&store.events.some(function(e){return e.demo;})){
+    h+='<div class="note"><span>Estos eventos son de ejemplo, para que veas cómo se ve cada actividad.</span><button type="button" class="btn sm" data-act="clear-demo">Quitar ejemplos</button></div>';
+  }
+  $('notes').innerHTML=h;
+}
+
+function renderCal(){
+  var first=new Date(st.y,st.m,1);
+  var off=(first.getDay()+6)%7;
+  var dim=new Date(st.y,st.m+1,0).getDate();
+  var rows=Math.ceil((off+dim)/7);
+  var start=addDays(ymd(first),-off);
+  var t=today();
+  var h='';
+  for(var i=0;i<rows*7;i++){
+    var day=addDays(start,i);
+    var d=parse(day);
+    var evs=evOn(day);
+    var out=d.getMonth()!==st.m;
+    var label=fmt(day,{weekday:'long',day:'numeric',month:'long'})+(evs.length?', '+evs.length+(evs.length===1?' evento':' eventos'):', sin eventos');
+    var dots=evs.slice(0,3).map(function(e){return badge(e);}).join('')+(evs.length>3?'<span class="more">+'+(evs.length-3)+'</span>':'');
+    var pills=evs.slice(0,2).map(function(e){
+      var c=CAT[e.cat]||CAT.reunion;
+      return '<span class="pill'+(e.done?' done':'')+'" style="--c:'+c.color+'"><span class="bd">'+svg(e.cat,11)+'</span><span class="pt">'+esc(e.title)+'</span></span>';
+    }).join('')+(evs.length>2?'<span class="morep">+'+(evs.length-2)+' más</span>':'');
+    h+='<button type="button" class="cell'+(out?' out':'')+(day===t?' today':'')+(day===st.sel?' sel':'')+'" data-act="pick" data-day="'+day+'" aria-label="'+esc(label)+'"'+(day===st.sel?' aria-current="date"':'')+'>'+
+       '<span class="num">'+d.getDate()+'</span><span class="dots">'+dots+'</span><span class="pills">'+pills+'</span></button>';
+  }
+  $('grid').innerHTML=h;
+}
+
+function renderDay(){
+  var evs=evOn(st.sel);
+  var isToday=st.sel===today();
+  var h='<div class="ph"><h2>'+esc(cap(fmt(st.sel,{weekday:'long',day:'numeric',month:'long'})))+'</h2>'+(isToday?'<span class="tag">Hoy</span>':'')+'</div>';
+  if(evs.length){
+    h+='<div class="evs">'+evs.map(card).join('')+'</div>'+
+       (st.ro?'':'<button type="button" class="btn addday" data-act="newday">'+svg('plus',18)+'Añadir a este día</button>');
+  }else{
+    h+='<div class="empty"><p>Nada planeado este día.</p>'+(st.ro?'':'<button type="button" class="btn primary" data-act="newday">'+svg('plus',18)+'Añadir evento</button>')+'</div>';
+  }
+  $('dayPanel').innerHTML=h;
+}
+
+function renderAgenda(){
+  var t=today();
+  var list=store.events.filter(vis);
+  var late=list.filter(function(e){return e.cat==='tarea'&&!e.done&&e.start<t;}).sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:byTime(a,b);});
+  var up=list.filter(function(e){return (e.end||e.start)>=t && late.indexOf(e)<0;});
+  var groups={};
+  up.forEach(function(e){var k=e.start<t?t:e.start;(groups[k]=groups[k]||[]).push(e);});
+  var keys=Object.keys(groups).sort();
+  var h='';
+  if(late.length){
+    h+='<div class="grp late"><h3>Tareas atrasadas</h3><div class="evs">'+late.map(card).join('')+'</div></div>';
+  }
+  keys.forEach(function(k){
+    var label=k===t?'Hoy':k===addDays(t,1)?'Mañana':cap(fmt(k,{weekday:'long',day:'numeric',month:'long'}));
+    h+='<div class="grp"><h3>'+esc(label)+'</h3><div class="evs">'+groups[k].sort(byTime).map(card).join('')+'</div></div>';
+  });
+  if(!h){
+    h='<div class="empty"><p>No hay nada próximo. Añade un vuelo, un concierto o una tarea.</p>'+(st.ro?'':'<button type="button" class="btn primary" data-act="new">'+svg('plus',18)+'Nuevo evento</button>')+'</div>';
+  }
+  $('agenda').innerHTML=h;
+}
+
+function render(){
+  var v=st.view, mes=v==='mes', ag=v==='agenda', dis=v==='descubrir';
+  $('title').innerHTML = mes
+    ? '<span class="mn">'+esc(new Date(st.y,st.m,1).toLocaleDateString('es-ES',{month:'long'}))+'</span><span class="yr">'+st.y+'</span>'
+    : ag ? '<span class="mn">Próximos</span><span class="yr">planes</span>'
+    : '<span class="mn">Descubrir</span><span class="yr">'+esc(st.city)+'</span>';
+  document.querySelectorAll('[data-act="view"]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===st.view));});
+  $('nav').hidden=!mes;
+  $('calWrap').hidden=!mes;
+  $('dayPanel').hidden=!mes;
+  $('agenda').hidden=!ag;
+  $('discover').hidden=!dis;
+  $('chips').hidden=dis;
+  $('main').classList.toggle('agendaview',ag);
+  $('main').classList.toggle('discoverview',dis);
+  $('bNew').hidden=st.ro;
+  $('fab').hidden=st.ro;
+  renderChips();
+  renderNotes();
+  renderSync();
+  if(mes){renderCal();renderDay();}
+  else if(ag){renderAgenda();}
+  else{renderDiscover();}
+}
+
+/* ---------- Descubrir: planes por ciudad ---------- */
+var TAGS=['Navidad','Música','Teatro','Humor','Familia','Cultura','Gastronomía','Deporte','Gratis'];
+var GUIA='https://www.picuco.com/es-es/blog/que-hacer-en-madrid-en-navidad-2026-luces-mercados-y-planes';
+var NAV='https://www.navidadmadrid.com';
+var TEATRO='https://revistagodot.com/cartelera-teatro-madrid';
+var MONO='https://www.elcorteingles.es/entradas/teatro/todos/monologo/?page=5';
+var MADRID=[
+ {id:'luces',title:'Luces de Navidad',desc:'Más de 250 emplazamientos iluminados. Se encienden cada día a las 18:00; destacan Gran Vía, Cibeles y Sol.',cat:'plan',tags:['Navidad','Gratis'],start:'2026-11-21',end:'2027-01-06',time:'18:00',place:'Gran Vía, Cibeles y Puerta del Sol',price:'Gratis',url:GUIA},
+ {id:'mercadillo',title:'Mercadillo navideño de la Plaza Mayor',desc:'104 casetas con belenes, adornos y artículos de broma. Abre de 10:00 a 21:00 (hasta las 22:00 viernes, sábados y vísperas).',cat:'plan',tags:['Navidad','Familia','Gratis'],start:'2026-11-27',end:'2026-12-31',place:'Plaza Mayor',price:'Entrada gratuita',url:GUIA},
+ {id:'belen-sol',title:'Belén de la Real Casa de Correos',desc:'Más de 500 figuras en el patio. Abre de 10:00 a 22:00; cierra el 25 de diciembre y el 1 de enero.',cat:'plan',tags:['Navidad','Cultura','Gratis'],start:'2026-11-26',end:'2027-01-06',place:'Real Casa de Correos, Puerta del Sol',price:'Acceso libre hasta completar aforo',url:GUIA},
+ {id:'belen-cibeles',title:'Belén del Palacio de Cibeles',desc:'En el Patio de Operaciones de CentroCentro. Abre de 10:30 a 19:00; cierra los lunes y el 1 de enero.',cat:'plan',tags:['Navidad','Cultura','Gratis'],start:'2026-11-26',end:'2027-01-05',place:'CentroCentro, plaza de Cibeles',price:'Gratis (0,50 € si reservas online)',url:GUIA},
+ {id:'hielo-matadero',title:'Pista de hielo de Matadero',desc:'Pista de 600 m² con exhibiciones gratuitas de patinaje artístico. Cierra el 24, 25 y 31 de diciembre y el 1 de enero.',cat:'plan',tags:['Familia','Navidad','Deporte'],start:'2026-12-04',end:'2027-01-06',place:'Matadero Madrid, plaza de Legazpi 8',price:'Desde 6,50 € (30 min con patines)',url:'https://www.esmadrid.com/agenda/navidad-madrid/madrid-navidad-encuentro/pista-hielo-matadero-madrid'},
+ {id:'hielo-navidena',title:'La Navideña: pista de hielo en Plaza de España',desc:'Cierra a las 22:00 (a las 18:00 el 24 y 31 de diciembre y el 5 de enero).',cat:'plan',tags:['Familia','Navidad','Deporte'],start:'2026-11-21',end:null,place:'Plaza de España',price:'Desde 9,50 €',url:GUIA},
+ {id:'circo',buy:'https://circoalegria.janto.es/espectaculo/madrid-gran-circo-del-agua/CIRCOAGUA',bl:'Comprar entradas',title:'Circo Alegría: Gran Circo del Agua',desc:'Espectáculo de acrobacias con temática acuática, un plan clásico para ir en familia.',cat:'plan',tags:['Familia'],start:'2026-11-26',end:'2027-02-07',place:'',price:'',url:'https://circoalegria.janto.es/espectaculo/madrid-gran-circo-del-agua/CIRCOAGUA'},
+ {id:'artesania',title:'Feria Nacional de Artesanía',desc:'Artesanía regional para buscar regalos hechos a mano, lejos de las tiendas del centro.',cat:'plan',tags:['Navidad'],start:'2026-12-01',end:'2026-12-30',place:'Paseo de Recoletos, entre Colón y Cibeles',price:'',url:'https://www.comunidad.madrid/comercio/feria-mercado-artesania-comunidad-madrid'},
+ {id:'gospel',buy:'https://www.teatrofernangomez.es/programacion/xxxii-grandes-del-gospel-de-madrid',bl:'Ver entradas',title:'XXXII Festival Grandes del Góspel',desc:'Conciertos de artistas internacionales de góspel en la Sala Guirau.',cat:'concierto',tags:['Música'],start:'2026-12-03',end:'2026-12-12',place:'Fernán Gómez Centro Cultural de la Villa',price:'',url:'https://www.teatrofernangomez.es/programacion/xxxii-grandes-del-gospel-de-madrid'},
+ {id:'ballet',buy:'https://www.mataderomadrid.org/en/schedule/ballet-flamenco-de-andalucia',bl:'Ver entradas',title:'Ballet Flamenco de Andalucía',desc:'Serie de funciones de flamenco andaluz en Madrid.',cat:'concierto',tags:['Música','Cultura'],start:'2026-12-10',end:'2026-12-23',place:'Matadero Madrid',price:'',url:'https://www.mataderomadrid.org/en/schedule/ballet-flamenco-de-andalucia'},
+ {id:'crvdo',buy:'https://widget.salavesta.com/events/ciclo-crvdo',bl:'Comprar entradas',title:'Ciclo Crvdo 2026',desc:'Ciclo musical comisariado en directo.',cat:'concierto',tags:['Música'],start:'2026-12-12',end:'2026-12-13',place:'Sala Vesta',price:'',url:'https://widget.salavesta.com/events/ciclo-crvdo'},
+ {id:'basket',buy:'https://www.realmadrid.com/es-ES/baloncesto/partidos/entradas/real-madrid-fc-bayern-munich-15-12-2026',bl:'Comprar entradas',title:'Real Madrid - Bayern de Múnich',desc:'Euroliga, jornada 17, en el Movistar Arena.',cat:'plan',tags:['Deporte'],start:'2026-12-15',end:'2026-12-15',place:'Movistar Arena',price:'',url:'https://www.realmadrid.com/es-ES/baloncesto/partidos/entradas/real-madrid-fc-bayern-munich-15-12-2026'},
+ {id:'nostalgia',buy:'https://tickets.nostalgiamilenialfest.es/es/xmas-edition-2026/entradas',bl:'Comprar entradas',title:'Nostalgia Milenial X-Mas Fest',desc:'Festival navideño temático de nostalgia en el recinto ferial.',cat:'concierto',tags:['Música','Navidad'],start:'2026-12-19',end:'2026-12-19',place:'IFEMA',price:'',url:'https://tickets.nostalgiamilenialfest.es/es/xmas-edition-2026/entradas'},
+ {id:'raphael',title:'Raphael: gira Raphaelísimo',desc:'Concierto de una de las voces más reconocidas de la música española.',cat:'concierto',tags:['Música'],start:'2026-12-19',end:'2026-12-19',place:'Movistar Arena',time:'20:30',price:'Desde 38,50 €',url:'https://www.esmadrid.com/agenda/raphael-movistar-arena',buy:'https://www.elcorteingles.es/entradas/conciertos/entradas-raphael-raphaelisimo-madrid-19-diciembre/',bl:'Comprar entradas'},
+ {id:'encuentro',title:'Navidad de Encuentro en Matadero',desc:'Pista de hielo, talleres, espectáculos y actividades gastronómicas.',cat:'plan',tags:['Familia','Navidad'],start:'2026-12-19',end:'2027-01-04',place:'Matadero Madrid',price:'',url:'https://www.navidadmadrid.com/evento/madrid-navidad-de-encuentro'},
+ {id:'papanoel',buy:'https://www.elcorteingles.es/entradas/deporte/entradas-carrera-el-corte-ingles-papa-noel-madrid-2026-12-20/',bl:'Entradas e inscripción',title:'XV Carrera de Papá Noel',desc:'Carrera benéfica de 5 km en la que se corre disfrazado. Salida y meta en el Paseo de Recoletos.',cat:'plan',tags:['Deporte','Familia','Navidad'],start:'2026-12-20',end:'2026-12-20',place:'Paseo de Recoletos',price:'',url:'https://www.elcorteingles.es/entradas/deporte/entradas-carrera-el-corte-ingles-papa-noel-madrid-2026-12-20/'},
+ {id:'cielos',title:'El Madrid de todos los cielos',desc:'Instalación de luz y audio en el patio central, todos los días.',cat:'plan',tags:['Cultura','Navidad'],start:'2026-12-26',end:'2026-12-30',place:'Conde Duque',price:'',url:'https://www.navidadmadrid.com/evento/el-madrid-de-todos-los-cielos'},
+ {id:'campanadas',title:'Campanadas en la Puerta del Sol',desc:'Las doce campanadas del reloj de la Real Casa de Correos. El aforo y la seguridad de este año aún no están publicados.',cat:'plan',tags:['Navidad','Gratis'],start:'2026-12-31',end:'2026-12-31',place:'Puerta del Sol',price:'Gratis',url:NAV},
+ {id:'sansilvestre',buy:'https://worldsmarathons.com/es/marathon/san-silvestre-vallecana',bl:'Inscribirse',title:'San Silvestre Vallecana',desc:'Edición 62 de la carrera de Nochevieja, del Bernabéu a Vallecas. Puedes correr o animar desde la acera.',cat:'plan',tags:['Deporte'],start:'2026-12-31',end:'2026-12-31',place:'Del Bernabéu a Vallecas',price:'',url:'https://worldsmarathons.com/es/marathon/san-silvestre-vallecana'},
+ {id:'cabalgata',title:'Cabalgata de Reyes',desc:'Desfile desde la plaza de San Juan de la Cruz hasta Cibeles, por la Castellana y Recoletos. La hora exacta está pendiente de confirmar.',cat:'plan',tags:['Navidad','Familia','Gratis'],start:'2027-01-05',end:'2027-01-05',time:'18:00',place:'Castellana y Recoletos',price:'Gratis, sin entrada',url:NAV},
+ {id:'flamenco',buy:'https://www.picuco.com/es-es/activities/espectaculo-flamenco-tablao-torres-bermejas-madrid',bl:'Reservar',title:'Flamenco en el tablao Torres Bermejas',desc:'Espectáculo de una hora. Disponible hasta el 3 de enero.',cat:'concierto',tags:['Música','Cultura'],start:null,end:'2027-01-03',place:'Tablao Torres Bermejas',price:'Desde 31 € con bebida',url:'https://www.picuco.com/es-es/activities/espectaculo-flamenco-tablao-torres-bermejas-madrid'},
+ {id:'tapas',buy:'https://www.picuco.com/es-es/activities/tour-tapas-vinos-madrid',bl:'Reservar',title:'Tour de tapas y vinos',desc:'Tres horas por cuatro bares históricos con 12 tapas y cata de vinos con guía. Turnos a las 12:30 y a las 19:30.',cat:'cena',tags:['Gastronomía'],start:null,end:null,place:'Plaza de Santa Ana',price:'85 €',url:'https://www.picuco.com/es-es/activities/tour-tapas-vinos-madrid'},
+ {id:'prado',title:'Museo del Prado gratis',desc:'Entrada gratuita las dos últimas horas: de lunes a sábado de 18:00 a 20:00 y domingos de 17:00 a 19:00. Cierra el 25 de diciembre y el 1 de enero.',cat:'plan',tags:['Cultura','Gratis'],start:null,end:null,place:'Museo del Prado',price:'Gratis en esa franja',url:GUIA},
+ {id:'reina',title:'Museo Reina Sofía gratis',desc:'Gratis las dos horas antes del cierre (de 19:00 a 21:00; domingos de 12:30 a 14:30). Cierra los martes y en las fechas señaladas de Navidad.',cat:'plan',tags:['Cultura','Gratis'],start:null,end:null,place:'Museo Reina Sofía',price:'Gratis en esa franja',url:GUIA},
+ {id:'thyssen',title:'Thyssen gratis los lunes',desc:'Los lunes, de 12:00 a 16:00, la colección permanente es gratuita. Cierra el 25 de diciembre y el 1 de enero.',cat:'plan',tags:['Cultura','Gratis'],start:null,end:null,place:'Museo Thyssen-Bornemisza',price:'Gratis los lunes',url:GUIA},
+ {id:'bernarda',buy:'https://www.taquilla.com/madrid/teatro-serrano-madrid',bl:'Ver entradas',title:'La casa de Bernarda Alba',desc:'El clásico de Lorca, en el Teatro Serrano. Las fuentes dan fechas distintas: confirma antes de ir.',cat:'teatro',tags:['Teatro','Cultura'],start:'2026-11-13',end:'2026-12-18',place:'Teatro Serrano',price:'Desde 15 €',url:TEATRO},
+ {id:'perros',buy:'https://www.taquilla.com/madrid/teatro-de-la-abadia-madrid?t10id=1469',bl:'Ver entradas',title:'Los Perros',desc:'Función de fin de semana en el Teatro de la Abadía.',cat:'teatro',tags:['Teatro'],start:'2026-12-11',end:'2026-12-13',place:'Teatro de la Abadía',price:'Desde 19 €',url:'https://www.teatroabadia.com/'},
+ {id:'menu',buy:'https://www.taquilla.com/espectaculos/teatro/madrid?t10id=1157',bl:'Buscar entradas',title:'Menú cerrado',desc:'Obra en cartel en Madrid hasta principios de enero.',cat:'teatro',tags:['Teatro'],start:'2026-08-22',end:'2027-01-03',place:'',price:'Desde 13,50 €',url:TEATRO},
+ {id:'ronlala',buy:'https://www.taquilla.com/espectaculos/teatro/madrid?t10id=1133',bl:'Buscar entradas',title:'La Desconquista de Ron LaLá',desc:'Espectáculo de la compañía Ron LaLá, en cartel hasta finales de mayo.',cat:'teatro',tags:['Teatro','Humor'],start:'2026-10-23',end:'2027-05-30',place:'',price:'Desde 16 €',url:TEATRO},
+ {id:'mendo',title:'La venganza de Don Mendo',desc:'El clásico del humor, en la versión de la compañía Paloma Mejía.',cat:'teatro',tags:['Teatro','Humor'],start:'2026-11-07',end:'2027-05-08',place:'',price:'',url:TEATRO},
+ {id:'cartelera',title:'Cartelera de teatro de Madrid',desc:'Todas las obras en cartel, con el ranking y las valoraciones de la temporada 26/27.',cat:'teatro',tags:['Teatro','Cultura'],start:null,end:null,place:'',price:'',url:TEATRO},
+ {id:'tabu',buy:'https://www.elcorteingles.es/entradas/teatro/entradas-tabu-madrid/',bl:'Comprar entradas',title:'Tabú, con Dani Alés',desc:'Stand-up sobre los límites del humor, en el SohoClub.',cat:'teatro',tags:['Humor'],start:'2026-08-08',end:'2026-12-26',place:'SohoClub',price:'Desde 15,50 €',url:'https://www.elcorteingles.es/entradas/teatro/entradas-tabu-madrid/'},
+ {id:'eureka',buy:'https://www.elcorteingles.es/entradas/teatro/todos/monologo/?page=5',bl:'Buscar entradas',title:'Eureka, con Mikel Bermejo',desc:'Monólogo en cartel en Madrid hasta finales de enero.',cat:'teatro',tags:['Humor'],start:'2026-10-23',end:'2027-01-22',place:'',price:'Desde 19,35 €',url:MONO},
+ {id:'los40',buy:'https://www.elcorteingles.es/entradas/teatro/todos/monologo/?page=5',bl:'Buscar entradas',title:'Los 40: con lo que yo he sido, con Patxi Zubeldia',desc:'Monólogo de humor sobre cumplir los 40, en cartel hasta principios de enero.',cat:'teatro',tags:['Humor'],start:'2026-08-07',end:'2027-01-03',place:'',price:'Desde 13,20 €',url:MONO},
+ {id:'chou',buy:'https://www.elcorteingles.es/entradas/teatro/madrid/comedia/?page=6',bl:'Buscar entradas',title:'Sobria y serena, con El Chou',desc:'Monólogo en Madrid, en sus últimos días de cartel.',cat:'teatro',tags:['Humor'],start:'2026-09-19',end:'2026-12-19',place:'',price:'Desde 20 €',url:'https://www.elcorteingles.es/entradas/teatro/madrid/comedia/?page=6'},
+ {id:'tarot',buy:'https://www.taquilla.com/espectaculos/humor-monologos/page/1?t10tag=14',bl:'Buscar entradas',title:'Tarot Comedy con Yolanda Mora',desc:'Comedia con tarot, en cartel hasta final de año.',cat:'teatro',tags:['Humor'],start:'2026-10-31',end:'2026-12-29',place:'',price:'Desde 10 €',url:'https://www.taquilla.com/espectaculos/humor-monologos/page/1?t10tag=14'},
+ {id:'english',buy:'https://feverup.com/es/madrid/monologos?thm=238',bl:'Buscar entradas',title:'Stand-up comedy en inglés',desc:'Noches de monólogos en inglés los viernes y los sábados, en Madrid Comedy Lab.',cat:'teatro',tags:['Humor'],start:'2026-08-08',end:'2027-04-17',place:'Madrid Comedy Lab',price:'Desde 20 €',url:'https://feverup.com/es/madrid/monologos?thm=238'},
+ {id:'golfo',buy:'https://www.taquilla.com/entradas/los-monologos-de-el-golfo-comedy-club-principe-de-vergara?t10id=1451',bl:'Comprar entradas',title:'Los monólogos de El Golfo Comedy Club',desc:'Stand-up en sus locales de Príncipe de Vergara y Goya.',cat:'teatro',tags:['Humor'],start:'2026-10-30',end:'2027-01-31',place:'El Golfo Comedy Club',price:'Desde 5 €',url:'https://www.taquilla.com/entradas/los-monologos-de-el-golfo-comedy-club-principe-de-vergara?t10id=1451'},
+ {id:'soho',buy:'https://www.taquilla.com/espectaculos/humor-monologos/page/1?t10tag=13',bl:'Buscar entradas',title:'Club de Comedia Soho: monólogos en Plaza de España',desc:'Noches de monólogos en el centro de Madrid hasta final de año.',cat:'teatro',tags:['Humor'],start:'2026-10-30',end:'2026-12-30',place:'Plaza de España',price:'',url:'https://www.taquilla.com/espectaculos/humor-monologos/page/1?t10tag=13'},
+ {id:'dostontos',buy:'https://www.taquilla.com/espectaculos/teatro/madrid?t10id=1382',bl:'Buscar entradas',title:'El sentido del humor: Dos Tontos y Yo',desc:'Espectáculo de humor el 26 de diciembre.',cat:'teatro',tags:['Humor'],start:'2026-12-26',end:'2026-12-26',place:'',price:'Desde 30 €',url:'https://www.taquilla.com/espectaculos/teatro/madrid?t10id=1382'}
+];
+var NOOP=0;
+
+function diff(a,b){return Math.round((parse(a)-parse(b))/86400000);}
+function isLive(it){return !it.end||it.end>=today();}
+function statusOf(it){
+  var t=today();
+  if(!it.start&&!it.end) return null;
+  if(it.start&&it.start>t){var d=diff(it.start,t);return {txt:d===1?'Mañana':'En '+d+' días'};}
+  if(it.start&&it.end===it.start) return {txt:'Hoy'};
+  if(it.end){var l=diff(it.end,t); if(l===0) return {txt:'Último día'}; if(l<=3) return {txt:'Últimos días'};}
+  return {txt:'En marcha'};
+}
+function dtext(it){
+  var o={day:'numeric',month:'short'}, w={weekday:'short',day:'numeric',month:'short'};
+  if(!it.start&&!it.end) return 'Cualquier día';
+  if(it.start&&it.end&&it.start===it.end) return fmt(it.start,w);
+  if(it.start&&it.end) return fmt(it.start,o)+' – '+fmt(it.end,o);
+  if(it.end) return 'Hasta el '+fmt(it.end,o);
+  return 'Desde el '+fmt(it.start,o);
+}
+function cityList(){
+  var seen={madrid:1}, out=['Madrid'];
+  function add(c){c=(c||'').trim(); if(!c||c.length>24) return; var k=c.toLowerCase(); if(seen[k]) return; seen[k]=1; out.push(c);}
+  (store.cities||[]).forEach(add);
+  store.events.forEach(function(e){if((e.cat==='hotel'||e.cat==='viaje')&&e.place) add(e.place);});
+  return out;
+}
+function dcard(it){
+  var c=CAT[it.cat]||CAT.plan, sx=statusOf(it), meta=[];
+  meta.push('<span>'+svg('cal',14)+esc(dtext(it))+'</span>');
+  if(it.time) meta.push('<span>'+svg('clock',14)+esc(it.time)+'</span>');
+  if(it.place) meta.push('<span>'+svg('pin',14)+esc(it.place)+'</span>');
+  var tags=(sx?'<span class="stt">'+esc(sx.txt)+'</span>':'')+(it.price?'<span class="price">'+esc(it.price)+'</span>':'')+it.tags.map(function(t){return '<span class="tg">'+esc(t)+'</span>';}).join('');
+  var acts=st.ro?'':'<button type="button" class="btn primary sm" data-act="dadd" data-id="'+esc(it.id)+'">'+svg('plus',16)+'Añadir al calendario</button>';
+  if(it.buy&&/^https:\/\//.test(it.buy)) acts+='<a class="btn sm buy" href="'+esc(it.buy)+'" target="_blank" rel="noopener noreferrer">'+svg('link',14)+esc(it.bl||'Entradas')+'</a>';
+  if(it.url&&/^https:\/\//.test(it.url)&&it.url!==it.buy) acts+='<a class="btn sm" href="'+esc(it.url)+'" target="_blank" rel="noopener noreferrer">'+svg('link',14)+'Más info</a>';
+  var q=(it.place||it.title)+' '+st.city;
+  acts+='<a class="btn sm" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(q)+'" target="_blank" rel="noopener noreferrer">'+svg('pin',14)+'Mapa</a>';
+  return '<article class="dc" style="--c:'+c.color+'"><div class="dc-top"><div class="tile" aria-hidden="true">'+svg(it.cat,24)+'</div><div><div class="evt">'+esc(it.title)+'</div><div class="meta">'+meta.join('')+'</div></div></div>'+
+    '<p class="dd">'+esc(it.desc)+'</p><div class="tags">'+tags+'</div><div class="dc-acts">'+acts+'</div></article>';
+}
+function renderDiscover(){
+  var t=today(), isM=st.city.toLowerCase()==='madrid';
+  var h='<div class="cities" role="group" aria-label="Ciudad">'+cityList().map(function(c){
+    return '<button type="button" class="chip all" data-act="city" data-c="'+esc(c)+'" aria-pressed="'+(c.toLowerCase()===st.city.toLowerCase())+'">'+esc(c)+'</button>';
+  }).join('')+
+  '<form class="cityform" novalidate><label class="sr" for="cityIn">Añadir otra ciudad</label><input id="cityIn" name="city" type="text" maxlength="40" autocomplete="off" placeholder="Añadir otra ciudad"><button type="submit" class="btn sm">Añadir</button></form></div>';
+  h+='<div class="chips" role="group" aria-label="Filtrar por interés"><button type="button" class="chip all" data-act="dtag" data-t="all" aria-pressed="'+(st.tag==='all')+'">Todo</button>'+
+    TAGS.map(function(g){return '<button type="button" class="chip all" data-act="dtag" data-t="'+g+'" aria-pressed="'+(st.tag===g)+'">'+g+'</button>';}).join('')+'</div>';
+  if(isM){
+    h+='<p class="dnote">Selección para Madrid a 11 de diciembre de 2026, a partir de guías de turismo y cultura y de webs de venta de entradas. Los precios son «desde» y pueden cambiar. Los planes con fecha pasada se ocultan solos. Confirma horarios, precios y entradas con cada organizador antes de ir.</p>';
+    var list=MADRID.filter(function(it){return isLive(it)&&(st.tag==='all'||it.tags.indexOf(st.tag)>=0);});
+    var nowL=list.filter(function(it){return (it.start||it.end)&&(!it.start||it.start<=t);}).sort(function(a,b){return (a.end||'9999')<(b.end||'9999')?-1:1;});
+    var soon=list.filter(function(it){return it.start&&it.start>t;}).sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});
+    var any=list.filter(function(it){return !it.start&&!it.end;});
+    function grp(title,arr){return arr.length?'<div class="grp"><h3>'+title+'</h3><div class="dgrid">'+arr.map(dcard).join('')+'</div></div>':'';}
+    var body=grp('En marcha ahora',nowL)+grp('Próximamente',soon)+grp('Para cualquier día',any);
+    h+=body?'<div class="agenda">'+body+'</div>':'<div class="empty"><p>No hay planes con ese filtro. Prueba con otro interés.</p></div>';
+  }else{
+    h+='<p class="dnote">Todavía no tengo una selección con fechas para '+esc(st.city)+'. Usa los botones de abajo para buscar planes.</p>';
+  }
+  var qs=encodeURIComponent('qué hacer en '+st.city+' este mes');
+  h+='<section class="ai"><div class="ai-h"><div><h3>Más planes para '+esc(st.city)+'</h3><p>Busca ideas actuales en la web o mira qué hay cerca en el mapa.</p></div><span class="nbtns"><a class="btn sm" href="https://www.google.com/search?q='+qs+'" target="_blank" rel="noopener noreferrer">'+svg('link',14)+'Buscar planes</a><a class="btn sm" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent('planes en '+st.city)+'" target="_blank" rel="noopener noreferrer">'+svg('pin',14)+'Ver mapa</a></span></div></section>';
+  $('discover').innerHTML=h;
+}
+function addFromDiscover(id){
+  var it=MADRID.filter(function(x){return x.id===id;})[0]||((st.ideas[st.city+'|'+st.tag]||[]).filter(function(x){return x.id===id;})[0]);
+  if(!it) return;
+  var t=today();
+  var s=it.start&&it.start>t?it.start:((st.sel>=t&&(!it.end||st.sel<=it.end))?st.sel:t);
+  var e='';
+  if(it.start&&it.end&&it.end>it.start&&diff(it.end,it.start)<=3&&s===it.start) e=it.end;
+  var notes=it.desc+(it.price?'\nPrecio: '+it.price:'')+(it.buy?'\nEntradas: '+it.buy:(it.url?'\n'+it.url:''));
+  openForm(null,s,{cat:it.cat,title:it.title,start:s,end:e,time:it.time||'',place:it.place||'',from:'',to:'',ref:'',notes:notes});
+}
+/* ---------- Formulario ---------- */
+function openForm(id,date,pre){
+  var e=id?store.events.filter(function(x){return x.id===id;})[0]:null;
+  var v=e||{cat:'vuelo',title:'',start:date||st.sel,end:'',time:'',place:'',from:'',to:'',ref:'',notes:''};
+  if(!e&&pre){for(var pk in pre){v[pk]=pre[pk];}}
+  lastFocus=document.activeElement;
+  var picker=CATS.map(function(c){
+    return '<label class="opt" style="--c:'+c.color+'"><input type="radio" name="cat" value="'+c.id+'"'+(v.cat===c.id?' checked':'')+'><span class="obox">'+svg(c.id,26)+'<span>'+c.name+'</span></span></label>';
+  }).join('');
+  $('modal').innerHTML=
+  '<div class="scrim"><form class="sheet" role="dialog" aria-modal="true" aria-labelledby="ft" novalidate data-id="'+(e?e.id:'')+'">'+
+    '<div class="sh-head"><h2 id="ft">'+(e?'Editar evento':'Nuevo evento')+'</h2><button type="button" class="ibtn bare" data-act="close" aria-label="Cerrar">'+svg('close',20)+'</button></div>'+
+    '<fieldset><legend>Tipo de actividad</legend><div class="pgrid">'+picker+'</div></fieldset>'+
+    '<div class="f"><label for="fTtl">Título</label><input id="fTtl" name="ttl" type="text" autocomplete="off" value="'+esc(v.title)+'"></div>'+
+    '<div id="grpRoute"><div class="row"><div class="f"><label for="fFrom">Origen</label><input id="fFrom" name="from" type="text" autocomplete="off" placeholder="MAD" value="'+esc(v.from)+'"></div>'+
+      '<div class="f"><label for="fTo">Destino</label><input id="fTo" name="to" type="text" autocomplete="off" placeholder="LIS" value="'+esc(v.to)+'"></div></div>'+
+      '<div class="f"><label for="fRef" id="lRef">Nº de vuelo</label><input id="fRef" name="ref" type="text" autocomplete="off" value="'+esc(v.ref)+'"></div></div>'+
+    '<div class="row"><div class="f"><label for="fStart" id="lStart">Fecha</label><input id="fStart" name="start" type="date" value="'+esc(v.start)+'"></div>'+
+      '<div class="f" id="fEnd"><label for="fEndIn">Hasta (opcional)</label><input id="fEndIn" name="end" type="date" value="'+esc(v.end)+'"></div></div>'+
+    '<div class="row"><div class="f"><label for="fTime">Hora (opcional)</label><input id="fTime" name="time" type="time" value="'+esc(v.time)+'"></div>'+
+      '<div class="f" id="fPlace"><label for="fPlaceIn">Lugar (opcional)</label><input id="fPlaceIn" name="place" type="text" autocomplete="off" value="'+esc(v.place)+'"></div></div>'+
+    '<div class="f"><label for="fNotes">Notas (opcional)</label><textarea id="fNotes" name="notes">'+esc(v.notes)+'</textarea></div>'+
+    '<div class="err" id="err" role="alert"></div>'+
+    '<div class="foot"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>'+
+  '</form></div>';
+  applyCat();
+  setTimeout(function(){var t=$('fTtl');if(t)t.focus();},30);
+}
+
+function applyCat(){
+  var f=$('modal').querySelector('form'); if(!f) return;
+  var c=CAT[f.elements.cat.value]||CATS[0];
+  $('grpRoute').hidden=c.kind!=='route';
+  $('fPlace').hidden=c.kind==='route';
+  $('fEnd').hidden=c.kind==='task';
+  f.elements.ttl.placeholder=c.kind==='route'?'Opcional si rellenas origen y destino':c.ph;
+  if(c.kind==='route'){
+    $('lRef').textContent=c.refLabel;
+    f.elements.ref.placeholder=c.refPh;
+  }
+  $('lStart').textContent=c.kind==='task'?'Fecha límite':'Fecha';
+}
+
+function closeForm(){
+  $('modal').innerHTML='';
+  if(lastFocus&&lastFocus.focus&&document.contains(lastFocus)){try{lastFocus.focus();}catch(e){}}
+}
+
+function submitForm(f){
+  function g(n){return (f.elements[n].value||'').trim();}
+  var cat=f.elements.cat.value, c=CAT[cat];
+  var from=c.kind==='route'?g('from'):'', to=c.kind==='route'?g('to'):'';
+  var title=g('ttl');
+  if(!title&&from&&to) title=from+' → '+to;
+  var start=g('start'), end=c.kind==='task'?'':g('end');
+  var err='';
+  if(!title) err='Escribe un título o rellena origen y destino.';
+  else if(!start) err='Elige una fecha.';
+  else if(end&&end<start) err='La fecha final no puede ser anterior a la de inicio.';
+  if(err){$('err').textContent=err;return;}
+  if(end===start) end='';
+  var id=f.dataset.id;
+  var data={cat:cat,title:title,start:start,end:end,time:g('time'),
+    place:c.kind==='route'?'':g('place'),from:from,to:to,ref:c.kind==='route'?g('ref'):'',notes:g('notes')};
+  if(st.ro){closeForm();toast('No tienes permiso para editar este calendario.');return;}
+  if(id){
+    var old=store.events.filter(function(e){return e.id===id;})[0]||{};
+    var n={id:id,done:old.cat===cat?!!old.done:false};
+    if(old.by) n.by=old.by; else if(st.me&&st.me.id) n.by=st.me.id;
+    for(var k in data){n[k]=data[k];}
+    upsert(n);
+  }else{
+    data.id=uid(); data.done=false;
+    if(st.me&&st.me.id) data.by=st.me.id;
+    upsert(data);
+  }
+  st.sel=start;
+  var d=parse(start); st.y=d.getFullYear(); st.m=d.getMonth();
+  if(st.filter!=='all'&&st.filter!==cat) st.filter='all';
+  closeForm();
+  render();
+  toast(id?'Cambios guardados':'Evento guardado');
+}
+
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('show');},2200);
+}
+
+/* ---------- Eventos ---------- */
+function gotoMonth(delta){
+  st.m+=delta;
+  if(st.m<0){st.m=11;st.y--;}
+  if(st.m>11){st.m=0;st.y++;}
+  var n=new Date();
+  st.sel=(st.y===n.getFullYear()&&st.m===n.getMonth())?today():ymd(new Date(st.y,st.m,1));
+  st.confirm=null;
+}
+
+document.addEventListener('click',function(ev){
+  var sc=ev.target.closest('.scrim');
+  if(sc&&ev.target===sc){closeForm();return;}
+  var b=ev.target.closest('[data-act]');
+  if(!b) return;
+  var act=b.dataset.act, id=b.dataset.id;
+  switch(act){
+    case 'prev': gotoMonth(-1); render(); break;
+    case 'next': gotoMonth(1); render(); break;
+    case 'today': var n=new Date(); st.y=n.getFullYear(); st.m=n.getMonth(); st.sel=today(); st.confirm=null; render(); break;
+    case 'view': st.view=b.dataset.v; st.confirm=null; render(); break;
+    case 'filter': st.filter=b.dataset.f; st.confirm=null; render(); break;
+    case 'pick':
+      st.sel=b.dataset.day; st.confirm=null;
+      var d=parse(st.sel); st.y=d.getFullYear(); st.m=d.getMonth();
+      render();
+      break;
+    case 'new': openForm(null,st.view==='mes'?st.sel:today()); break;
+    case 'newday': openForm(null,st.sel); break;
+    case 'edit': openForm(id); break;
+    case 'del': st.confirm=id; render(); break;
+    case 'del-no': st.confirm=null; render(); break;
+    case 'del-yes':
+      removeEv(id);
+      st.confirm=null; render(); toast('Evento eliminado'); break;
+    case 'toggle':
+      var te=store.events.filter(function(e){return e.id===id;})[0];
+      if(te&&!st.ro){te.done=!te.done; patchDone(te);}
+      render(); break;
+    case 'export': exportCopy(); break;
+    case 'import': $('impFile').click(); break;
+    case 'imp-yes': importNow(); break;
+    case 'imp-no': st.imp=null; render(); break;
+    case 'signout': signOut(); break;
+    case 'pw': openPw(); break;
+    case 'city': st.city=b.dataset.c; render(); break;
+    case 'dtag': st.tag=b.dataset.t; render(); break;
+    case 'dadd': addFromDiscover(id); break;
+    case 'close': closeForm(); break;
+    case 'clear-demo':
+      store.events=store.events.filter(function(e){return !e.demo;});
+      save(); render(); toast('Ejemplos eliminados'); break;
+  }
+});
+
+document.addEventListener('submit',function(ev){
+  var af=ev.target.closest('form.authform');
+  if(af){ev.preventDefault();doLogin(af);return;}
+  var nf=ev.target.closest('form.nameform');
+  if(nf){ev.preventDefault();doName(nf);return;}
+  var cf=ev.target.closest('form.cityform');
+  if(cf){
+    ev.preventDefault();
+    var nc=(cf.elements.city.value||'').trim().slice(0,40);
+    if(!nc) return;
+    var found=cityList().filter(function(x){return x.toLowerCase()===nc.toLowerCase();})[0];
+    if(!found){store.cities.push(nc);save();found=nc;}
+    st.city=found; render();
+    return;
+  }
+  var f=ev.target.closest('form.sheet');
+  if(!f) return;
+  ev.preventDefault();
+  if(f.dataset.kind==='pw'){submitPw(f);return;}
+  submitForm(f);
+});
+document.addEventListener('change',function(ev){
+  if(ev.target&&ev.target.name==='cat') applyCat();
+});
+document.addEventListener('keydown',function(ev){
+  if(ev.key==='Escape'&&$('modal').firstChild) closeForm();
+});
+
+/* ---------- Nube (Firebase), copia de seguridad ---------- */
+var AUTH=null, FS=null, unsubEv=null, enterBusy=false, BRAND='';
+var CACHE_KEY='chido:cache';
+function okImg(u){return /^(data:image\/|https:\/\/|\/)/.test(u||'');}
+function dbData(e){
+  return {cat:e.cat,title:e.title,start:e.start,end:e.end||'',time:e.time||'',place:e.place||'',from:e.from||'',to:e.to||'',ref:e.ref||'',notes:e.notes||'',done:!!e.done};
+}
+function colEvents(){return FS.collection('events');}
+function stamp(){return firebase.firestore.FieldValue.serverTimestamp();}
+function evFromDoc(id,d){
+  var o={}, x=d.data||{};
+  for(var k in x){o[k]=x[k];}
+  o.id=id;
+  if(d.byUser){
+    o.by=d.byUser;
+    st.people[d.byUser]={name:d.byName||'',avatarUrl:'',isMe:!!(st.me&&st.me.id===d.byUser)};
+  }
+  return o;
+}
+function refresh(){
+  if(st.view!=='descubrir') render(); else {renderNotes();renderSync();}
+}
+function cacheNow(){
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify({events:store.events,people:st.people}));}catch(e){}
+}
+function loadCache(){
+  try{
+    var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
+    if(c&&Array.isArray(c.events)){
+      store.events=c.events;
+      if(c.people) for(var k in c.people){st.people[k]=c.people[k]; st.people[k].isMe=!!(st.me&&st.me.id===k);}
+    }
+  }catch(e){}
+}
+function writeRow(ev){
+  var me=st.me||{};
+  var by=ev.by||me.id||null;
+  var nm=(by&&st.people[by]&&st.people[by].name)||me.name||'';
+  return colEvents().doc(ev.id).set({data:dbData(ev),byUser:by,byName:nm,updatedAt:stamp()});
+}
+function dbDo(fn){
+  var pr;
+  try{pr=fn();}catch(e){pr=Promise.reject(e);}
+  return pr.catch(function(){toast('No se ha podido guardar. Revisa tu conexión e inténtalo de nuevo.');});
+}
+function upsert(ev){
+  var i=-1; store.events.forEach(function(x,k){if(x.id===ev.id)i=k;});
+  if(i<0) store.events.push(ev); else store.events[i]=ev;
+  if(st.conn==='shared') dbDo(function(){return writeRow(ev);});
+  else save();
+}
+function removeEv(id){
+  store.events=store.events.filter(function(e){return e.id!==id;});
+  if(st.conn==='shared') dbDo(function(){return colEvents().doc(id).delete();});
+  else save();
+}
+function patchDone(e){
+  if(st.conn==='shared') dbDo(function(){return colEvents().doc(e.id).update({data:dbData(e)});});
+  else save();
+}
+
+function startRealtime(){
+  if(unsubEv) return;
+  unsubEv=colEvents().onSnapshot(function(snap){
+    store.events=snap.docs.map(function(d){return evFromDoc(d.id,d.data());});
+    st.syncNote='';
+    cacheNow();
+    refresh();
+  },function(err){
+    unsubEv=null;
+    if(err&&err.code==='permission-denied'){notMember();return;}
+    st.syncNote='Se ha perdido la conexión con el calendario compartido. Recarga la página para volver a conectar.';
+    refresh();
+  });
+}
+
+/* Acceso */
+function showAuth(inner){
+  var a=$('auth');
+  a.hidden=false;
+  a.innerHTML='<div class="authcard">'+BRAND+inner+'</div>';
+}
+function hideAuth(){var a=$('auth'); a.hidden=true; a.innerHTML='';}
+function showLogin(msg){
+  showAuth('<form class="authform" novalidate><p>Entra con el correo y la contraseña que te han dado.</p>'+
+    '<div class="f"><label for="aEm">Correo</label><input id="aEm" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></div>'+
+    '<div class="f"><label for="aPw">Contraseña</label><input id="aPw" name="password" type="password" autocomplete="current-password"></div>'+
+    '<div class="err" id="aErr" role="alert">'+esc(msg||st.loginMsg||'')+'</div>'+
+    '<button type="submit" class="btn primary">Entrar</button></form>');
+}
+function showName(){
+  showAuth('<form class="nameform" novalidate><p>¿Cómo te llamas? Así sabréis quién añadió cada evento.</p>'+
+    '<div class="f"><label for="aNm">Tu nombre</label><input id="aNm" name="name" type="text" maxlength="30" autocomplete="given-name"></div>'+
+    '<div class="err" id="aErr" role="alert"></div>'+
+    '<button type="submit" class="btn primary">Continuar</button></form>');
+}
+async function doLogin(f){
+  var em=(f.elements.email.value||'').trim().toLowerCase(), pw=f.elements.password.value||'';
+  var err=$('aErr');
+  if(!em||!pw){err.textContent='Escribe tu correo y tu contraseña.';return;}
+  var btn=f.querySelector('button[type=submit]'); btn.disabled=true; err.textContent=''; st.loginMsg='';
+  try{
+    await AUTH.signInWithEmailAndPassword(em,pw);
+  }catch(e){
+    var c=(e&&e.code)||'';
+    if(/invalid|wrong-password|user-not-found/.test(c)) err.textContent='Correo o contraseña incorrectos.';
+    else if(/too-many/.test(c)) err.textContent='Demasiados intentos. Espera unos minutos y vuelve a probar.';
+    else err.textContent='No se ha podido entrar. Revisa tu conexión e inténtalo de nuevo.';
+    btn.disabled=false;
+  }
+}
+async function doName(f){
+  var name=(f.elements.name.value||'').trim().slice(0,30), err=$('aErr');
+  if(!name){err.textContent='Escribe tu nombre.';return;}
+  try{await AUTH.currentUser.updateProfile({displayName:name});}
+  catch(e){err.textContent='No se ha podido guardar el nombre. Inténtalo de nuevo.';return;}
+  st.me.name=name;
+  finishEnter();
+}
+function enterApp(user){
+  enterBusy=true;
+  st.me={id:user.uid,name:user.displayName||'',email:user.email};
+  if(!st.me.name){showName();}
+  else{finishEnter();}
+  enterBusy=false;
+}
+function finishEnter(){
+  st.people[st.me.id]={name:st.me.name,avatarUrl:'',isMe:true};
+  hideAuth();
+  st.conn='shared';
+  loadCache();
+  render();
+  startRealtime();
+}
+function resetSession(){
+  st.me=null; st.conn='login'; st.people={}; st.syncNote='';
+  store.events=[];
+  try{localStorage.removeItem(CACHE_KEY);}catch(e){}
+  if(unsubEv){try{unsubEv();}catch(e){} unsubEv=null;}
+  render(); showLogin();
+}
+async function notMember(){
+  st.loginMsg='Este correo no tiene acceso a este calendario.';
+  try{await AUTH.signOut();}catch(e){}
+  resetSession();
+}
+async function signOut(){
+  try{await AUTH.signOut();}catch(e){}
+}
+function authChanged(user){
+  if(user){
+    if(st.conn==='shared'&&st.me&&st.me.id===user.uid) return;
+    if(enterBusy) return;
+    enterApp(user);
+  }else{
+    if(st.conn==='shared'){resetSession();}
+    else{st.conn='login'; render(); showLogin();}
+  }
+}
+function startCloud(){
+  BRAND=document.querySelector('.brand').outerHTML;
+  firebase.initializeApp(window.CHIDO_FIREBASE);
+  AUTH=firebase.auth();
+  FS=firebase.firestore();
+  AUTH.onAuthStateChanged(authChanged);
+}
+function openPw(){
+  lastFocus=document.activeElement;
+  $('modal').innerHTML='<div class="scrim"><form class="sheet" data-kind="pw" role="dialog" aria-modal="true" aria-labelledby="pt" novalidate>'+
+    '<div class="sh-head"><h2 id="pt">Cambiar contraseña</h2><button type="button" class="ibtn bare" data-act="close" aria-label="Cerrar">'+svg('close',20)+'</button></div>'+
+    '<div class="f"><label for="pw1">Nueva contraseña</label><input id="pw1" name="pw1" type="password" autocomplete="new-password"></div>'+
+    '<div class="f"><label for="pw2">Repite la contraseña</label><input id="pw2" name="pw2" type="password" autocomplete="new-password"></div>'+
+    '<div class="err" id="pwErr" role="alert"></div>'+
+    '<div class="foot"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form></div>';
+  setTimeout(function(){var i=$('pw1'); if(i) i.focus();},30);
+}
+async function submitPw(f){
+  var a=f.elements.pw1.value||'', b=f.elements.pw2.value||'', err=$('pwErr');
+  if(a.length<8){err.textContent='La contraseña debe tener al menos 8 caracteres.';return;}
+  if(a!==b){err.textContent='Las dos contraseñas no coinciden.';return;}
+  try{await AUTH.currentUser.updatePassword(a);}
+  catch(e){
+    err.textContent=(e&&e.code==='auth/requires-recent-login')?'Por seguridad, pulsa Salir, vuelve a entrar y repite el cambio.':'No se ha podido cambiar la contraseña. Inténtalo de nuevo.';
+    return;
+  }
+  closeForm(); toast('Contraseña cambiada');
+}
+
+/* Importar y exportar */
+function sanitizeList(arr){
+  var out=[];
+  if(!Array.isArray(arr)) return out;
+  var dre=/^\d{4}-\d{2}-\d{2}$/, tre=/^\d{2}:\d{2}$/;
+  function t(v,n){return typeof v==='string'?v.trim().slice(0,n):'';}
+  arr.slice(0,500).forEach(function(x){
+    if(!x||typeof x!=='object') return;
+    var title=t(x.title,120), start=t(x.start,10);
+    if(!title||!dre.test(start)||isNaN(parse(start).getTime())) return;
+    var end=t(x.end,10); if(!dre.test(end)||end<=start) end='';
+    var time=t(x.time,5); if(!tre.test(time)) time='';
+    var cat=CAT[x.cat]?x.cat:'plan';
+    var id=(typeof x.id==='string'&&/^[A-Za-z0-9_-]{3,40}$/.test(x.id))?x.id:uid();
+    out.push({id:id,cat:cat,title:title,start:start,end:end,time:time,place:t(x.place,120),from:t(x.from,60),to:t(x.to,60),ref:t(x.ref,40),notes:t(x.notes,1000),done:!!x.done});
+  });
+  return out;
+}
+async function importNow(){
+  var list=st.imp||[]; st.imp=null;
+  st.busy='Importando…'; render();
+  var n=0;
+  if(st.conn==='shared'){
+    try{
+      var bt=FS.batch();
+      list.forEach(function(o){
+        bt.set(colEvents().doc(o.id),{data:dbData(o),byUser:st.me.id,byName:st.me.name,updatedAt:stamp()});
+      });
+      await bt.commit();
+      n=list.length;
+    }catch(e){toast('No se ha podido importar. Inténtalo de nuevo.');}
+  }else{
+    list.forEach(function(o){
+      var k=-1; store.events.forEach(function(x,j){if(x.id===o.id)k=j;});
+      if(k<0) store.events.push(o); else store.events[k]=o;
+      n++;
+    });
+    save();
+  }
+  st.busy=''; render();
+  if(n) toast(n+(n===1?' evento importado':' eventos importados'));
+}
+function exportCopy(){
+  var list=store.events.filter(function(e){return !e.demo;}).map(function(e){
+    return {id:e.id,cat:e.cat,title:e.title,start:e.start,end:e.end||'',time:e.time||'',place:e.place||'',from:e.from||'',to:e.to||'',ref:e.ref||'',notes:e.notes||'',done:!!e.done};
+  });
+  if(!list.length){toast('Todavía no hay eventos que exportar');return;}
+  var data=JSON.stringify({app:'chido',version:1,exportedAt:new Date().toISOString(),events:list},null,2);
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download='chido-copia-'+today()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+  toast('Copia guardada');
+}
+
+function renderSync(){
+  var txt, cls='';
+  if(st.conn==='connecting'){txt='Conectando…';cls='wait';}
+  else if(st.conn==='login'){txt='Sin sesión iniciada';}
+  else if(st.conn==='shared'){
+    if(st.syncNote){txt='No se ha confirmado la última actualización';cls='warn';}
+    else{txt='Calendario compartido, sincronizado'+(st.me&&st.me.name?' (sesión de '+st.me.name+')':'');cls='ok';}
+  }else{txt='Solo en este dispositivo';}
+  var b='<button type="button" class="btn sm" data-act="export">Exportar copia</button><button type="button" class="btn sm" data-act="import">Importar copia</button>';
+  if(st.conn==='shared') b+='<button type="button" class="btn sm" data-act="pw">Cambiar contraseña</button><button type="button" class="btn sm" data-act="signout">Salir</button>';
+  $('sync').innerHTML='<span class="sst '+cls+'"><span class="sdot"></span>'+esc(txt)+'</span><span class="sbtns">'+b+'</span>';
+}
+
+/* ---------- Inicio ---------- */
+$('bPrev').innerHTML=svg('prev',20);
+$('bNext').innerHTML=svg('next',20);
+$('bNew').innerHTML=svg('plus',18)+'Nuevo evento';
+$('fab').innerHTML=svg('plus',26);
+
+load();
+local=store;
+var cfg=window.CHIDO_FIREBASE||{};
+var hasCfg=!!(cfg.apiKey&&cfg.projectId);
+st.cloud=hasCfg&&!!(window.firebase&&window.firebase.initializeApp);
+if(st.cloud){
+  st.conn='connecting';
+  store={events:[],seeded:true,cities:local.cities};
+}else{
+  st.conn='local';
+  if(!store.seeded&&store.events.length===0){seed();}
+}
+$('impFile').addEventListener('change',function(){
+  var inp=this, f=inp.files&&inp.files[0];
+  if(!f) return;
+  if(f.size>2*1024*1024){toast('El archivo es demasiado grande');inp.value='';return;}
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var j=JSON.parse(String(r.result));
+      var list=sanitizeList(Array.isArray(j)?j:(j&&j.events));
+      if(!list.length){toast('No he encontrado eventos válidos en ese archivo');return;}
+      st.imp=list; render();
+    }catch(e){toast('El archivo no es una copia válida de Chido');}
+  };
+  r.readAsText(f);
+  inp.value='';
+});
+render();
+if(st.cloud){startCloud();}
+else if(hasCfg){
+  BRAND=document.querySelector('.brand').outerHTML;
+  showAuth('<p>No se ha podido cargar el servicio de sincronización. Revisa tu conexión y recarga la página.</p>');
+}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
