@@ -270,7 +270,7 @@ legend{font-weight:600;margin-bottom:8px;padding:0}
 <button type="button" class="fab" data-act="new" aria-label="Nuevo evento" id="fab"></button>
 <div id="auth" class="authwrap" hidden></div>
 <div id="modal"></div>
-<input type="file" id="impFile" accept=".json,application/json" hidden>
+<input type="file" id="impFile" accept=".ics,text/calendar,.json,application/json" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -475,7 +475,7 @@ function renderNotes(){
     h+='<div class="note"><span>Tienes '+st.migrate+(st.migrate===1?' evento guardado':' eventos guardados')+' solo en este dispositivo. ¿Los subes al calendario compartido?</span><span class="nbtns"><button type="button" class="btn primary sm" data-act="migrate">Subirlos</button><button type="button" class="btn sm" data-act="migrate-no">Ahora no</button></span></div>';
   }
   if(st.imp){
-    h+='<div class="note"><span>Vas a importar '+st.imp.length+(st.imp.length===1?' evento':' eventos')+' de la copia. Si ya existen, se actualizarán.</span><span class="nbtns"><button type="button" class="btn primary sm" data-act="imp-yes">Importar</button><button type="button" class="btn sm" data-act="imp-no">Cancelar</button></span></div>';
+    h+='<div class="note"><span>Vas a importar '+st.imp.length+(st.imp.length===1?' evento':' eventos')+' del archivo. Si ya existen, se actualizarán.</span><span class="nbtns"><button type="button" class="btn primary sm" data-act="imp-yes">Importar</button><button type="button" class="btn sm" data-act="imp-no">Cancelar</button></span></div>';
   }
   if(st.busy){
     h+='<div class="note" role="status"><span>'+esc(st.busy)+'</span></div>';
@@ -1056,6 +1056,63 @@ async function submitPw(f){
 }
 
 /* Importar y exportar */
+function guessCat(t){
+  t=(t||'').toLowerCase();
+  if(/vuelo|flight|boarding|embarque|vueling|iberia|ryanair|easyjet|aerol/.test(t)) return 'vuelo';
+  if(/\btren\b|train|renfe|\bave\b|ouigo|iryo/.test(t)) return 'tren';
+  if(/concierto|concert|festival|\bgira\b|\btour\b|en directo|\blive\b/.test(t)) return 'concierto';
+  if(/teatro|theatre|theater|mon[oó]logo|musical|comedia|stand-?up/.test(t)) return 'teatro';
+  if(/hotel|alojamiento|hostal|apartamento/.test(t)) return 'hotel';
+  if(/\bcena\b|restaurante|comida|dinner|lunch|brunch/.test(t)) return 'cena';
+  if(/m[eé]dic|dentista|cl[ií]nica|doctor|consulta/.test(t)) return 'medico';
+  if(/cumplea|birthday/.test(t)) return 'cumple';
+  if(/reuni[oó]n|meeting/.test(t)) return 'reunion';
+  return 'plan';
+}
+function parseICS(txt){
+  var lines=txt.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split('\n');
+  var out=[], cur=null;
+  function unesc(v){return v.replace(/\\[nN]/g,'\n').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\');}
+  function pdate(prop,val){
+    var m=val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+    if(!m) return null;
+    if(/VALUE=DATE(?!-)/i.test(prop)||!m[4]) return {d:m[1]+'-'+m[2]+'-'+m[3],t:''};
+    if(m[7]){
+      var dt=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)));
+      return {d:ymd(dt),t:pad(dt.getHours())+':'+pad(dt.getMinutes())};
+    }
+    return {d:m[1]+'-'+m[2]+'-'+m[3],t:m[4]+':'+m[5]};
+  }
+  lines.forEach(function(line){
+    if(/^BEGIN:VEVENT/i.test(line)){cur={};return;}
+    if(/^END:VEVENT/i.test(line)){
+      if(cur&&cur.s&&cur.title){
+        var end='';
+        if(cur.e){
+          var ed=cur.e.d;
+          if(!cur.e.t&&!cur.s.t) ed=addDays(ed,-1);
+          if(ed>cur.s.d) end=ed;
+        }
+        var notes=(cur.notes||'')+(cur.url?'\n'+cur.url:'');
+        var id=String(cur.uid||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);
+        if(id.length<3) id=uid();
+        out.push({id:id,cat:guessCat(cur.title+' '+(cur.place||'')+' '+(cur.notes||'')),title:cur.title,start:cur.s.d,end:end,time:cur.s.t,place:cur.place||'',from:'',to:'',ref:'',notes:notes.trim(),done:false});
+      }
+      cur=null; return;
+    }
+    if(!cur) return;
+    var i=line.indexOf(':'); if(i<0) return;
+    var prop=line.slice(0,i), val=line.slice(i+1), name=prop.split(';')[0].toUpperCase();
+    if(name==='SUMMARY') cur.title=unesc(val);
+    else if(name==='LOCATION') cur.place=unesc(val);
+    else if(name==='DESCRIPTION') cur.notes=unesc(val);
+    else if(name==='DTSTART') cur.s=pdate(prop,val);
+    else if(name==='DTEND') cur.e=pdate(prop,val);
+    else if(name==='UID') cur.uid=val;
+    else if(name==='URL') cur.url=val;
+  });
+  return out;
+}
 function sanitizeList(arr){
   var out=[];
   if(!Array.isArray(arr)) return out;
@@ -1119,7 +1176,7 @@ function renderSync(){
     if(st.syncNote){txt='No se ha confirmado la última actualización';cls='warn';}
     else{txt='Calendario compartido, sincronizado'+(st.me&&st.me.name?' (sesión de '+st.me.name+')':'');cls='ok';}
   }else{txt='Solo en este dispositivo';}
-  var b='<button type="button" class="btn sm" data-act="export">Exportar copia</button><button type="button" class="btn sm" data-act="import">Importar copia</button>';
+  var b='<button type="button" class="btn sm" data-act="export">Exportar copia</button><button type="button" class="btn sm" data-act="import">Importar archivo</button>';
   if(st.conn==='shared') b+='<button type="button" class="btn sm" data-act="pw">Cambiar contraseña</button><button type="button" class="btn sm" data-act="signout">Salir</button>';
   $('sync').innerHTML='<span class="sst '+cls+'"><span class="sdot"></span>'+esc(txt)+'</span><span class="sbtns">'+b+'</span>';
 }
@@ -1149,11 +1206,12 @@ $('impFile').addEventListener('change',function(){
   var r=new FileReader();
   r.onload=function(){
     try{
-      var j=JSON.parse(String(r.result));
-      var list=sanitizeList(Array.isArray(j)?j:(j&&j.events));
+      var txt=String(r.result), list;
+      if(/^\s*BEGIN:VCALENDAR/i.test(txt)){list=sanitizeList(parseICS(txt));}
+      else{var j=JSON.parse(txt); list=sanitizeList(Array.isArray(j)?j:(j&&j.events));}
       if(!list.length){toast('No he encontrado eventos válidos en ese archivo');return;}
       st.imp=list; render();
-    }catch(e){toast('El archivo no es una copia válida de Chido');}
+    }catch(e){toast('El archivo no es válido. Usa un .ics o una copia de Chido.');}
   };
   r.readAsText(f);
   inp.value='';
